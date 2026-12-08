@@ -79,6 +79,16 @@ background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 .rets button{width:36px;height:36px;border:0;background:none;font-size:18px;color:var(--mute)}
 .pro textarea{min-height:110px}
 .share{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.valo{margin-top:22px;color:var(--mute)}
+.valo summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-size:14px;list-style:none}
+.valo summary::-webkit-details-marker{display:none}
+.valo summary::before{content:'▸';font-size:11px;transition:transform .15s}
+.valo[open] summary::before{transform:rotate(90deg)}
+.valo .tot{font-size:15px;color:var(--ink);margin:2px 0 6px}
+.valo ul{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px;font-size:13.5px}
+.valo li button{all:unset;cursor:pointer;color:var(--ink)}
+.valo .row{flex-wrap:wrap;margin-top:8px}
+.estim{font-size:13px;color:var(--mute);margin:4px 0 0}
 .share h2{font-size:20px;margin-bottom:6px}
 .share .row{flex-wrap:wrap;margin-top:10px}
 .list{display:grid;gap:10px}
@@ -201,6 +211,12 @@ form textarea{min-height:70px;resize:vertical}
     <div class="row"><button class="btn pri" id="askGo" type="button">Demander</button><button class="btn" id="askClear" type="button" hidden>Nouvelle question</button><span class="note" id="askNote"></span></div>
   </section>
   <div class="list" id="list"></div>
+  <details class="valo" id="valo" hidden>
+    <summary>Estimation de la cave</summary>
+    <div id="valoBody"></div>
+    <div class="row"><button class="btn" type="button" id="valoGo">Estimer</button><button class="btn" type="button" id="valoAll" hidden>Tout réestimer</button><span class="status" id="valoNote"></span></div>
+    <p class="note">Ordre de grandeur donné par Claude d’après ses connaissances, sans accès aux cotes actuelles : à vérifier avant toute vente ou assurance.</p>
+  </details>
   <section class="share" id="share" hidden>
     <h2>Partager avec un agent</h2>
     <p class="note">Exporte ta cave (vins, vignerons, fiches pro, accords et retours) dans un fichier <b>ma-cave.json</b>, que le serveur MCP « ma-cave » met à disposition d'un agent conversationnel. Ce fichier contient tes données personnelles : garde-le pour toi. Réexporte après chaque changement important.</p>
@@ -249,6 +265,8 @@ form textarea{min-height:70px;resize:vertical}
       <label class="full">Mon avis<textarea name="avis" placeholder="Ce que j'en ai pensé, avec qui, pour quelle occasion…"></textarea></label>
       <div><span class="note">Ma note</span><div class="stars" id="stars"></div></div>
       <label>Nombre de bouteilles<input name="quantite" type="number" min="0" step="1" value="1" inputmode="numeric"></label>
+      <label>Prix d’achat (€ la bouteille)<input name="prixAchat" inputmode="decimal" placeholder="facultatif"></label>
+      <p class="estim full" id="estim" hidden></p>
       <label>Emplacement<input name="emplacement" placeholder="ex. casier B, rangée 3"></label>
       <label>Fiche vigneron<select name="producteurId" id="prodSel"></select></label>
       <div class="full" id="prodLink"></div>
@@ -376,7 +394,7 @@ function renderIA(){
     return `<div class="msg bot">${m.reponse?`<p>${esc(m.reponse)}</p>`:''}${rows.length?`<div class="list">${rows.map(([w,y])=>card(w,y)).join('')}</div>`:''}${m.achat?`<p class="buy"><b>À acheter :</b> ${esc(m.achat)}</p>`:''}</div>`;
   }).join('');
 }
-const render=()=>{renderHead();renderChips();renderList();renderIA();renderV();renderShare();if(accW)renderAcc()};
+const render=()=>{renderHead();renderChips();renderList();renderIA();renderV();renderValo();renderShare();if(accW)renderAcc()};
 
 /* ---------- filtres et liste ---------- */
 $('#q').addEventListener('input',e=>{st.q=e.target.value;renderList()});
@@ -411,6 +429,8 @@ function fill(w){
   f.elements.millesime.value=w.millesime??'';
   f.elements.cepages.value=(w.cepages||[]).join(', ');
   f.elements.quantite.value=w.quantite??1;
+  f.elements.prixAchat.value=w.prixAchat!=null?String(w.prixAchat).replace('.',','):'';
+  const v=w.valeur;$('#estim').hidden=!v;$('#estim').textContent=v?`Valeur estimée : ${fourchette(v.min,v.max)} la bouteille${v.confiance==='faible'?' (très approximatif)':''}, d’après Claude, ${moisAn(v.date)}.`:'';
   ment=new Set(w.mentions||[]);paintMent();note=w.note||0;paintStars();
 }
 function openEditor(w,photo){
@@ -439,6 +459,7 @@ function readForm(){
   const y=parseInt(f.millesime.value,10);o.millesime=y>1800&&y<2200?y:null;
   o.cepages=f.cepages.value.split(',').map(s=>s.trim()).filter(Boolean);
   o.mentions=[...ment];o.note=note;o.quantite=Math.max(0,parseInt(f.quantite.value,10)||0);
+  const px=parseFloat(f.prixAchat.value.replace(',','.').replace(/[^0-9.]/g,''));o.prixAchat=px>0?Math.round(px*100)/100:null;
   return o;
 }
 $('#form').addEventListener('submit',async e=>{
@@ -779,6 +800,61 @@ $('#fromWines').addEventListener('click',async()=>{
   $('#fromNote').textContent=`${done} fiche${done>1?'s':''} créée${done>1?'s':''}${sample&&!loc.length?' (sans position : ajoute-la depuis chaque fiche)':''}. Complète les sites web et tes notes.`;
   b.disabled=false;fitted=false;setTimeout(()=>{if(!$('#vVign').hidden){fitted=true;fit()}},300);
 });
+
+/* ---------- estimation de la cave (discrète, repliée par défaut) ---------- */
+const eur=n=>(+n).toLocaleString('fr-FR',{maximumFractionDigits:n<100&&n%1?2:0,minimumFractionDigits:n<100&&n%1?2:0})+' €';
+const fourchette=(a,b)=>Math.round(a)===Math.round(b)?eur(a):`${Math.round(a).toLocaleString('fr-FR')} à ${eur(b)}`;
+const moisAn=d=>{const x=new Date(d);return isNaN(x)?'':MOIS[x.getMonth()]+' '+x.getFullYear()};
+const okVal=v=>v&&+v.min>0&&+v.max>=+v.min;
+function renderValo(){
+  const el=$('#valo');const stock=wines.filter(w=>w.quantite>0);
+  el.hidden=!(loaded&&stock.length);if(el.hidden)return;
+  const est=stock.filter(w=>okVal(w.valeur)),miss=stock.length-est.length;
+  const nb=btl(stock),nbE=btl(est);
+  let h='';
+  if(est.length){
+    const mn=est.reduce((t,w)=>t+w.valeur.min*w.quantite,0),mx=est.reduce((t,w)=>t+w.valeur.max*w.quantite,0);
+    h+=`<p class="tot">Environ ${fourchette(mn,mx)}</p><p class="note">${nbE===nb?`Pour les ${nb} bouteille${nb>1?'s':''} en cave.`:`Pour ${nbE} bouteille${nbE>1?'s':''} sur ${nb} (${miss} vin${miss>1?'s':''} pas encore estimé${miss>1?'s':''}).`}</p>`;
+    const paid=est.filter(w=>w.prixAchat>0);
+    if(paid.length){
+      const pa=paid.reduce((t,w)=>t+w.prixAchat*w.quantite,0),mid=paid.reduce((t,w)=>t+(w.valeur.min+w.valeur.max)/2*w.quantite,0);
+      h+=`<p class="note">Payé ${eur(pa)} pour ${btl(paid)} bouteille${btl(paid)>1?'s':''} dont tu as noté le prix, estimées aujourd’hui autour de ${eur(mid)}.</p>`;
+      const mv=paid.map(w=>({w,r:((w.valeur.min+w.valeur.max)/2)/w.prixAchat})).filter(x=>x.r>=1.2||x.r<=0.8).sort((a,b)=>Math.abs(Math.log(b.r))-Math.abs(Math.log(a.r))).slice(0,6);
+      if(mv.length)h+=`<ul>${mv.map(({w,r})=>`<li><button type="button" data-open="${esc(w.id)}">${r>1?'↗':'↘'} ${esc(w.nom||'Sans nom')}${w.millesime?' '+esc(w.millesime):''} : payé ${eur(w.prixAchat)}, vaut ${fourchette(w.valeur.min,w.valeur.max)}</button></li>`).join('')}</ul>`;
+    }
+  }else h='<p class="note">Aucun vin estimé pour l’instant.</p>';
+  $('#valoBody').innerHTML=h;
+  $('#valoGo').hidden=!sample||!db||!miss;$('#valoGo').textContent=est.length?`Estimer les ${miss} vin${miss>1?'s':''} restant${miss>1?'s':''}`:'Estimer ma cave';
+  $('#valoAll').hidden=!sample||!db||!est.length;
+}
+$('#valoBody').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){const w=wById(b.dataset.open);if(w)openEditor(w)}});
+async function estimer(all){
+  if(!sample||!db)return;
+  const todo=wines.filter(w=>w.quantite>0&&(all||!okVal(w.valeur)));if(!todo.length)return;
+  const bs=[$('#valoGo'),$('#valoAll')];bs.forEach(b=>b.disabled=true);
+  let done=0,fail=0;
+  for(let k=0;k<todo.length;k+=40){
+    const part=todo.slice(k,k+40);
+    $('#valoNote').textContent=`Estimation… ${k}/${todo.length}`;
+    const lines=part.map((w,i)=>JSON.stringify({i,nom:w.nom,domaine:w.domaine,appellation:w.appellation,region:w.region,millesime:w.millesime,couleur:w.couleur})).join('\n');
+    try{
+      const r=await sample.json(`Estimation à la louche : pour chaque vin ci-dessous (un objet JSON par ligne), donne une fourchette de sa valeur actuelle sur le marché français, en euros, pour une bouteille de 75 cl (prix chez un caviste ou cote aux enchères).\n${lines}\n\nSi tu ne connais pas ce vin précisément, donne une fourchette large typique de son appellation et de son millésime, avec "confiance":"faible". N'invente pas de précision que tu n'as pas.\nRéponds uniquement par un tableau JSON : [{"i":0,"min":12,"max":18,"confiance":"bonne|moyenne|faible"}]`,{cache:false});
+      const now=new Date().toISOString();
+      for(const x of Array.isArray(r)?r:[]){
+        const w=part[x?.i];const mn=+x?.min,mx=+x?.max;
+        if(!w||!(mn>0)||!(mx>=mn)||mx>100000)continue;
+        const valeur={min:Math.round(mn),max:Math.round(mx),confiance:['bonne','moyenne','faible'].includes(x.confiance)?x.confiance:'faible',date:now};
+        w.valeur=valeur;done++;
+        queue(w.id,()=>db.doc('wines/'+w.id).update({valeur}).catch(()=>{fail++}));
+      }
+    }catch{fail+=part.length}
+  }
+  renderValo();
+  $('#valoNote').textContent=done?`${done} vin${done>1?'s':''} estimé${done>1?'s':''}.`+(fail?' Certains n’ont pas pu l’être, réessaie.':''):'L’estimation n’a pas abouti, réessaie plus tard.';
+  bs.forEach(b=>b.disabled=false);
+}
+$('#valoGo').addEventListener('click',()=>estimer(false));
+$('#valoAll').addEventListener('click',()=>estimer(true));
 
 /* ---------- export pour un agent (format ma-cave v1, lu par mcp/) ---------- */
 const exportJSON=()=>JSON.stringify({format:'ma-cave',version:1,exporteLe:new Date().toISOString(),vins:wines.map(w=>({...w})),vignerons:prods.map(p=>({...p}))},null,1);

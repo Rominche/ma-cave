@@ -36,6 +36,10 @@ Champs ajoutés pour les accords : `fichePro` (texte : connaissances de Claude p
 Claude (à vérifier) : », ou texte collé par l'utilisateur), `accordsIA` ({plats:[{plat,pourquoi}], service, date}),
 `retours` ([{plat, ok, date, mot?}] : accords réussis ou ratés, transmis à Claude dans chaque demande).
 
+Estimation de la cave (encart replié en bas de la page Bouteilles, volontairement discret) : `prixAchat` (number|null,
+€ par bouteille, saisi par l'utilisateur) et `valeur` ({min, max, confiance (bonne|moyenne|faible), date} : fourchette
+en € par bouteille donnée par Claude sur demande, sans accès aux cotes ; toujours affichée comme un ordre de grandeur).
+
 `producteurId` (optionnel) relie explicitement un vin à une fiche vigneron ; sinon le lien se fait par le nom du domaine
 (normalisé, sans « Domaine », « Château »…).
 

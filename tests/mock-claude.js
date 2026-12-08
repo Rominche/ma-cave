@@ -56,6 +56,10 @@
       if (input.startsWith('Donne la position')) {
         return { commune: 'Saint-Émilion', region: 'Bordeaux', pays: 'France', lat: 44.894, lng: -0.155, precision: 'commune' };
       }
+      if (input.startsWith('Estimation à la louche')) {
+        const items = input.split('\n').filter((l) => l.startsWith('{"i"')).map((l) => JSON.parse(l));
+        return items.map((l) => ({ i: l.i, min: 20 + l.i * 10, max: 30 + l.i * 10, confiance: l.i ? 'faible' : 'bonne' }));
+      }
       if (input.startsWith('Voici des producteurs')) {
         const items = input.split('\n').filter((l) => l.startsWith('{"i"')).map((l) => JSON.parse(l));
         return items.map((l, k) => ({ i: l.i, commune: 'Commune ' + k, region: 'Loire', pays: 'France', lat: 47.2 + k * 0.4, lng: -0.1 + k * 0.6, precision: 'commune' }));

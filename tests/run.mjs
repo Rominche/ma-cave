@@ -241,6 +241,28 @@ await page.waitForSelector('#prodLink [data-goprod]');
 await page.click('#prodLink [data-goprod]');
 await page.waitForFunction(() => !document.querySelector('#vVign').hidden && /Domaine des Roches/.test(document.querySelector('#pcard h2')?.textContent || ''), null, { timeout: 5000 }).then(() => ok(true, 'depuis un vin, ouvrir la fiche de son vigneron'), () => ok(false, 'depuis un vin, ouvrir la fiche de son vigneron'));
 
+console.log('Estimation de la cave (discrète)');
+await page.click('#tCave');
+await page.waitForSelector('#valo:not([hidden])');
+ok(!(await page.evaluate(() => document.querySelector('#valo').open)), 'estimation repliée par défaut');
+ok(await page.evaluate(() => { const r = document.querySelector('#valo').getBoundingClientRect(), l = document.querySelector('#list').getBoundingClientRect(); return r.top >= l.bottom; }), 'estimation placée après la liste');
+await page.click('#valo summary');
+await page.click('#valoGo');
+await page.waitForFunction(() => /estimé/.test(document.querySelector('#valoNote').textContent), null, { timeout: 5000 });
+ok(/Environ .*€/.test(await page.textContent('#valoBody')), 'total de la cave affiché en fourchette');
+await page.waitForFunction(() => [...window.__mock.docs.values()].filter((b) => b.quantite > 0).every((b) => b.valeur && b.valeur.min > 0));
+ok(true, 'valeur enregistrée sur chaque vin en cave');
+ok(await page.isHidden('#valoGo') && await page.isVisible('#valoAll'), 'plus rien à estimer : seul « Tout réestimer » reste');
+const vid = await page.evaluate(() => [...window.__mock.docs.entries()].find(([, b]) => b.quantite > 0)[0]);
+await page.click(`#list .wine[data-id=${vid}] .info`);
+await page.waitForSelector('#sheet:not([hidden])');
+ok(/Valeur estimée/.test(await page.textContent('#estim')), 'valeur estimée rappelée sur la fiche');
+await page.fill('#form [name=prixAchat]', '5,50');
+await page.click('#save');
+await page.waitForFunction((id) => window.__mock.docs.get(id).prixAchat === 5.5, vid).then(() => ok(true, 'prix d’achat enregistré (virgule acceptée)'), () => ok(false, 'prix d’achat enregistré (virgule acceptée)'));
+await page.waitForFunction(() => /Payé/.test(document.querySelector('#valoBody').textContent) && document.querySelector('#valoBody li'), null, { timeout: 5000 }).then(() => ok(true, 'vin qui a pris de la valeur signalé'), () => ok(false, 'vin qui a pris de la valeur signalé'));
+await page.screenshot({ path: path.join(shots, 'estimation.png'), fullPage: true });
+
 console.log('Export pour l’agent (contrat avec mcp/)');
 await page.click('#tCave');
 await page.waitForSelector('#share:not([hidden])');
