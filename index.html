@@ -126,6 +126,9 @@ form textarea{min-height:70px;resize:vertical}
 .prow[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .prow .sub{display:block}
 .prow b{font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:18px}
+.pstat{margin:6px 0 2px;font-size:16px}
+.pstat b{font-size:22px;color:var(--accInk)}
+.badge.on{background:var(--wine2);color:#fff}
 .badge{font-size:13px;padding:2px 9px;border-radius:9px;background:var(--soft);color:var(--mute);white-space:nowrap}
 .lnk{background:none;border:0;padding:8px 0;color:var(--accInk);font-weight:600;text-decoration:underline;min-height:44px}
 .top .note{color:#f0c9d2}
@@ -480,6 +483,8 @@ const GEO={W:1015,H:1000,lon0:-10.5,lat1:55.5,k:50,c:0.688355,fr:"M688 635L687 6
 let prods=[],ploaded=false,selP=null,pcur=null,fitted=false;
 const pkey=s=>norm(s).replace(/[’'`]/g,' ').replace(/^(domaine|dom\.|chateau|ch\.|maison|mas|clos|cave|cellier|vignobles?)\s+(de la |de l |du |des |de |d )?/,'').replace(/\s+/g,' ').trim();
 const prodOf=w=>prods.find(p=>p.id===w.producteurId)||(!w.producteurId&&w.domaine?prods.find(p=>pkey(p.nom)&&pkey(p.nom)===pkey(w.domaine)):null)||null;
+const btl=ws=>ws.reduce((t,w)=>t+(+w.quantite>0?+w.quantite:0),0);
+const plural=(n,w)=>`${n} ${w}${n>1?'s':''}`;
 const tasted=p=>wines.filter(w=>w.producteurId===p.id||(!w.producteurId&&w.domaine&&pkey(w.domaine)===pkey(p.nom)));
 const hasLoc=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180;
 const proj=p=>[(p.lng-GEO.lon0)*GEO.k*GEO.c,(GEO.lat1-p.lat)*GEO.k];
@@ -542,7 +547,8 @@ function renderV(){
   if(!p){card.hidden=true;card.innerHTML=''}else{
     const tw=tasted(p).sort((a,b)=>(b.note||0)-(a.note||0));
     const place=[p.commune,p.region,p.pays].filter(Boolean).map(esc).join(' · ');
-    card.hidden=false;card.innerHTML=`<h2>${esc(p.nom)}</h2><p class="sub">${esc(TYPES[p.type]||'Vigneron')}${place?' · '+place:''}${hasLoc(p)?'':' · pas encore sur la carte'}${p.precision==='region'?' · position approximative':''}</p>
+    const nb=btl(tw);
+    card.hidden=false;card.innerHTML=`<h2>${esc(p.nom)}</h2><p class="pstat"><b>${nb}</b> ${nb>1?'bouteilles':'bouteille'} en cave · ${plural(tw.length,'vin')} ${tw.length>1?'goûtés':'goûté'}</p><p class="sub">${esc(TYPES[p.type]||'Vigneron')}${place?' · '+place:''}${hasLoc(p)?'':' · pas encore sur la carte'}${p.precision==='region'?' · position approximative':''}</p>
       <div class="links">${p.site?`<span>${linkSite(p.site)}</span>`:''}${p.telephone?`<span>${esc(p.telephone)}</span>`:''}${p.email?`<span>${esc(p.email)}</span>`:''}${p.adresse?`<span>${esc(p.adresse)}</span>`:''}</div>
       ${p.notes?`<p>${esc(p.notes)}</p>`:''}
       <h3>Ce que j'ai goûté${tw.length?` (${tw.length})`:''}</h3>
@@ -551,7 +557,7 @@ function renderV(){
   const q=norm($('#pq').value);
   const list=prods.filter(p=>!q||norm([p.nom,p.commune,p.region,p.pays,p.notes].join(' ')).includes(q)).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),'fr'));
   $('#plist').innerHTML=!ploaded?'<p class="empty">Chargement…</p>':!prods.length?`<div class="empty"><h2>Aucun vigneron</h2><p>${c.length?'Crée les fiches à partir des domaines de tes vins (bouton en haut), ou ajoute un vigneron ou une cave à la main.':'Ajoute un vigneron ou une cave que tu aimes : site web, adresse, notes de visite.'}</p></div>`
-    :list.map(p=>{const n=tasted(p).length;return `<button class="prow" type="button" data-pid="${esc(p.id)}" aria-pressed="${p.id===selP}"><span><b>${esc(p.nom)}</b><span class="sub">${esc([p.commune,p.region].filter(Boolean).join(' · ')||TYPES[p.type]||'')}${hasLoc(p)?'':' · non localisé'}</span></span><span class="badge">${n} vin${n>1?'s':''}</span></button>`}).join('')||'<p class="note">Aucun résultat.</p>';
+    :list.map(p=>{const ws=tasted(p),n=ws.length,nb=btl(ws);return `<button class="prow" type="button" data-pid="${esc(p.id)}" aria-pressed="${p.id===selP}"><span><b>${esc(p.nom)}</b><span class="sub">${esc([p.commune,p.region].filter(Boolean).join(' · ')||TYPES[p.type]||'')}${n?' · '+plural(n,'vin'):''}${hasLoc(p)?'':' · non localisé'}</span></span><span class="badge${nb?' on':''}">${nb} en cave</span></button>`}).join('')||'<p class="note">Aucun résultat.</p>';
 }
 $('#pq').addEventListener('input',renderV);
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(b)selectP(b.dataset.pid)});

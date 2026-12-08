@@ -141,6 +141,8 @@ await page.waitForSelector('#pcard:not([hidden])');
 const cardTxt = await page.textContent('#pcard');
 ok(/Cuvée Silex/.test(cardTxt) && /Tendu et salin/.test(cardTxt) && /Rouge de soif/.test(cardTxt), 'fiche : vins goûtés (en cave et bus) avec avis');
 ok(!/Grand vin/.test(cardTxt), 'fiche : seulement les vins de ce vigneron');
+ok(/2\s*bouteilles en cave · 2 vins goûtés/.test(await page.textContent('#pcard .pstat')), 'fiche : total de bouteilles en cave (vins bus exclus)');
+ok((await page.textContent(`.prow[data-pid="${roches}"] .badge`)).trim() === '2 en cave', 'liste : badge du nombre de bouteilles en cave');
 await page.click('[data-editp]');
 await page.fill('#pform [name=site]', 'www.domaine-des-roches.fr');
 await page.fill('#pform [name=notes]', 'Visite en mai, accueil super');
