@@ -99,6 +99,7 @@ ok(true, 'suppression avec confirmation');
 console.log('Sommelier');
 await page.evaluate(() => { window.__mock.askReply = () => ({ resultats: [{ id: 'b', raison: 'Blanc vif et bio.' }, { id: 'inconnu', raison: 'x' }], commentaire: 'Un seul vrai candidat.' }); });
 await page.fill('#askQ', 'un blanc frais et bio');
+ok(await page.isHidden('#askClear'), 'bouton Effacer caché tant qu’il n’y a pas de résultat');
 await page.click('#askGo');
 await page.waitForSelector('#ia .wine');
 ok((await page.$$('#ia .wine')).length === 1, 'résultat du sommelier affiché (id inconnu ignoré)');
@@ -111,6 +112,73 @@ console.log('Échappement');
 await page.evaluate(() => window.__mock.seed([{ id: 'x', nom: '<img src=x onerror=window.__xss=1>', couleur: 'rouge', quantite: 1, creeLe: '2027' }]));
 await page.waitForFunction(() => [...document.querySelectorAll('#list h3')].some((h) => h.textContent.includes('<img')));
 ok(!(await page.evaluate(() => window.__xss)), 'les données sont affichées comme du texte');
+
+console.log('Vignerons');
+await page.evaluate((s) => window.__mock.seed(s), [
+  { id: 'v1', nom: 'Cuvée Silex', domaine: 'Domaine des Roches', region: 'Loire', couleur: 'blanc', quantite: 2, note: 5, avis: 'Tendu et salin', creeLe: '2026-04-01' },
+  { id: 'v2', nom: 'Rouge de soif', domaine: 'Domaine des Roches', region: 'Loire', couleur: 'rouge', quantite: 0, note: 3, creeLe: '2026-04-02' },
+  { id: 'v3', nom: 'Grand vin', domaine: 'Château Belair', region: 'Bordeaux', couleur: 'rouge', quantite: 1, creeLe: '2026-04-03' },
+]);
+await page.click('#tVign');
+await page.waitForSelector('#vVign:not([hidden])');
+ok(await page.isHidden('#vCave'), 'onglet Vignerons affiche la page vignerons');
+ok(await page.evaluate(() => location.hash) === '#vignerons', 'adresse #vignerons');
+await page.waitForSelector('#fromWines:not([hidden])');
+const nCand = await page.evaluate(() => new Set([...window.__mock.docs.values()].map((w) => w.domaine).filter(Boolean)).size);
+ok((await page.textContent('#fromWines')).includes(`Créer ${nCand} fiches`), `un bouton propose ${nCand} fiches (un par domaine)`);
+await page.click('#fromWines');
+await page.waitForFunction((n) => window.__mock.prods.size === n, nCand);
+const pr = await page.evaluate(() => [...window.__mock.prods.values()]);
+ok(pr.every((p) => typeof p.lat === 'number' && typeof p.lng === 'number'), 'fiches créées avec position');
+ok(pr.some((p) => p.type === 'chateau' && p.nom === 'Château Belair'), 'type château détecté');
+await page.waitForFunction((n) => document.querySelectorAll('#mPins .pin').length === n, nCand);
+ok(true, `${nCand} épingles sur la carte`);
+ok(await page.isHidden('#fromWines'), 'plus de fiche à créer ensuite');
+await page.screenshot({ path: path.join(shots, 'vignerons.png'), fullPage: true });
+const roches = await page.evaluate(() => [...window.__mock.prods.entries()].find(([, p]) => p.nom === 'Domaine des Roches')[0]);
+await page.click(`.prow[data-pid="${roches}"]`);
+await page.waitForSelector('#pcard:not([hidden])');
+const cardTxt = await page.textContent('#pcard');
+ok(/Cuvée Silex/.test(cardTxt) && /Tendu et salin/.test(cardTxt) && /Rouge de soif/.test(cardTxt), 'fiche : vins goûtés (en cave et bus) avec avis');
+ok(!/Grand vin/.test(cardTxt), 'fiche : seulement les vins de ce vigneron');
+await page.click('[data-editp]');
+await page.fill('#pform [name=site]', 'www.domaine-des-roches.fr');
+await page.fill('#pform [name=notes]', 'Visite en mai, accueil super');
+await page.click('#psave');
+await page.waitForFunction((id) => window.__mock.prods.get(id).site === 'https://www.domaine-des-roches.fr', roches);
+ok(true, 'site web normalisé en https://');
+await page.waitForSelector('#pcard a[href="https://www.domaine-des-roches.fr"]');
+ok(true, 'lien vers le site affiché');
+await page.screenshot({ path: path.join(shots, 'vigneron-fiche.png'), fullPage: true });
+
+console.log('Nouveau vigneron localisé par Claude');
+await page.click('#addProd');
+await page.fill('#pform [name=nom]', 'Château Test');
+await page.fill('#pform [name=commune]', 'Saint-Émilion');
+await page.click('#ploc');
+await page.waitForFunction(() => document.querySelector('#pform [name=lat]').value === '44.8940');
+ok(true, 'latitude remplie par Claude');
+await page.click('#psave');
+await page.waitForFunction(() => [...window.__mock.prods.values()].some((p) => p.nom === 'Château Test' && p.lat === 44.894 && p.precision === 'commune'));
+ok(true, 'vigneron enregistré avec position');
+
+console.log('Carte');
+const vb0 = await page.getAttribute('#msvg', 'viewBox');
+await page.click('#zin');
+ok(await page.getAttribute('#msvg', 'viewBox') !== vb0, 'zoom +');
+const box = await page.locator('#msvg').boundingBox();
+const vb1 = await page.getAttribute('#msvg', 'viewBox');
+await page.mouse.move(box.x + 100, box.y + 100); await page.mouse.down(); await page.mouse.move(box.x + 160, box.y + 140, { steps: 5 }); await page.mouse.up();
+ok(await page.getAttribute('#msvg', 'viewBox') !== vb1, 'déplacement à la souris');
+await page.click('#zfit');
+
+console.log('Lien vin → vigneron');
+await page.click('#tCave');
+await page.waitForSelector('#vCave:not([hidden])');
+await page.click('#list .wine[data-id=v1] .info');
+await page.waitForSelector('#prodLink [data-goprod]');
+await page.click('#prodLink [data-goprod]');
+await page.waitForFunction(() => !document.querySelector('#vVign').hidden && /Domaine des Roches/.test(document.querySelector('#pcard h2')?.textContent || ''), null, { timeout: 5000 }).then(() => ok(true, 'depuis un vin, ouvrir la fiche de son vigneron'), () => ok(false, 'depuis un vin, ouvrir la fiche de son vigneron'));
 
 console.log('Largeur');
 ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'aucun débordement horizontal à 390px');

@@ -24,6 +24,10 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
 - [ ] **Deuxième photo (contre-étiquette)** : envoyer les deux images à Claude pour une meilleure extraction.
 - [ ] **Vignette de l'artifact** : image d'aperçu (1200×630) sans données personnelles.
 
+- [ ] **Vignerons : itinéraire de visite** : sélectionner plusieurs vignerons d'une région et obtenir un ordre de visite
+      avec liens Google Maps (texte à copier), pour préparer un week-end.
+- [ ] **Vignerons : filtre par région et par type** (caviste, coopérative…) sous la carte.
+
 ## À discuter
 
 - [ ] **Prix** : suivre le prix d'achat et la valeur de la cave ? (champ `prix`, total en en-tête)
@@ -31,6 +35,11 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
 - [ ] **Migration** hors artifact (app hébergée + Supabase + API Claude) : quand et pourquoi ?
 
 ## Fait
+
+- [x] **Vignerons** (2026-12-08, v0.2) : page `#vignerons` avec carte de France zoomable, fiches (site, contact, notes,
+      position via Claude), création des fiches depuis les domaines de la cave, « ce que j'ai goûté » par vigneron,
+      lien vin → vigneron.
+- [x] **Correctif** : les boutons `.btn` masqués (`hidden`) restaient visibles.
 
 - [x] **MVP** (2026-12-08, v0.1) : ajout par photo avec lecture de l'étiquette par Claude, fiche éditable (avis, note,
       quantité, emplacement), inventaire avec +/−, filtres couleur/mentions/région/en cave, recherche texte,

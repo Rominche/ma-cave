@@ -11,7 +11,7 @@ Recherche par filtres et par description libre (« un rouge fruité assez léger
 
 - `index.html` : toute l'app (HTML + CSS + JS, sans build). Mobile d'abord.
 - Runtime claude.ai via `window.claude.use(...)` :
-  - `db` : un document par vin dans la collection `wines` (règle : lecture/écriture `admin`, donc propriétaire et éditeurs seulement).
+  - `db` : collections `wines` (un document par vin) et `producteurs` (règles : lecture/écriture `admin`, donc propriétaire et éditeurs seulement).
   - `assets` : photos des étiquettes (JPEG réduit à 1400 px) ; on stocke `photoId`, servi par `/_blob/<id>`.
   - `sample` (avec images) : lecture d'étiquette et sommelier (recherche en langage naturel).
 - `tests/mock-claude.js` : faux runtime pour tester hors de claude.ai.
@@ -22,6 +22,17 @@ Recherche par filtres et par description libre (« un rouge fruité assez léger
 `nom, domaine, appellation, region, pays, millesime (number|null), couleur (rouge|blanc|rose|orange|effervescent|liquoreux),
 cepages[], mentions[] (bio|nature|biodynamie|sans sulfites ajoutés|vegan), nez, gout, accords, garde, avis, note (0-5),
 quantite, emplacement, photoId, creeLe, majLe` (dates ISO).
+
+`producteurId` (optionnel) relie explicitement un vin à une fiche vigneron ; sinon le lien se fait par le nom du domaine
+(normalisé, sans « Domaine », « Château »…).
+
+### Modèle de données `producteurs/<id>` (page « Vignerons », `#vignerons`)
+
+`nom, type (vigneron|chateau|cooperative|negoce|caviste|autre), commune, region, pays, adresse, site (https://…),
+telephone, email, notes, lat, lng, precision (domaine|commune|region|manuel), creeLe, majLe`.
+
+La carte est un SVG dessiné par la page (les tuiles externes sont bloquées dans un artifact) : contours générés par
+`tools/build-geo.cjs` dans la constante `GEO`. La localisation passe par Claude (`sample`) ou par saisie manuelle.
 
 Ajouter des champs est permis ; renommer ou changer le type d'un champ existant exige une migration à la lecture,
 qui accepte encore l'ancien format.

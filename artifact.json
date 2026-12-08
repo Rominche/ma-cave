@@ -3,8 +3,23 @@
   "url": "https://claude.ai/artifact/Pbqgk3y51i6ewG3S4iEuFA",
   "title": "Ma cave",
   "capabilities": {
-    "db": { "rules": [{ "path": "wines", "read": "admin", "write": "admin" }] },
+    "db": {
+      "rules": [
+        {
+          "path": "wines",
+          "read": "admin",
+          "write": "admin"
+        },
+        {
+          "path": "producteurs",
+          "read": "admin",
+          "write": "admin"
+        }
+      ]
+    },
     "assets": {},
-    "sample": { "images": true }
+    "sample": {
+      "images": true
+    }
   }
 }
