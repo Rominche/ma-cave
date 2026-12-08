@@ -1,0 +1,10 @@
+{
+  "slug": "b706578f-1a39-4680-a2a2-034e6434033d",
+  "url": "https://claude.ai/artifact/Pbqgk3y51i6ewG3S4iEuFA",
+  "title": "Ma cave",
+  "capabilities": {
+    "db": { "rules": [{ "path": "wines", "read": "admin", "write": "admin" }] },
+    "assets": {},
+    "sample": { "images": true }
+  }
+}

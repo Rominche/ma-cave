@@ -1,0 +1,56 @@
+# Ma cave — règles du projet et de la boucle agentique
+
+Application d'inventaire de cave à vin, publiée comme **artifact Claude**.
+On photographie une étiquette, Claude extrait les infos, l'utilisateur ajoute son avis et le nombre de bouteilles.
+Recherche par filtres et par description libre (« un rouge fruité assez léger »).
+
+- Artifact : slug `b706578f-1a39-4680-a2a2-034e6434033d` (voir `artifact.json`), privé au propriétaire.
+- Langue de l'interface et des échanges : **français**.
+
+## Architecture
+
+- `index.html` : toute l'app (HTML + CSS + JS, sans build). Mobile d'abord.
+- Runtime claude.ai via `window.claude.use(...)` :
+  - `db` : un document par vin dans la collection `wines` (règle : lecture/écriture `admin`, donc propriétaire et éditeurs seulement).
+  - `assets` : photos des étiquettes (JPEG réduit à 1400 px) ; on stocke `photoId`, servi par `/_blob/<id>`.
+  - `sample` (avec images) : lecture d'étiquette et sommelier (recherche en langage naturel).
+- `tests/mock-claude.js` : faux runtime pour tester hors de claude.ai.
+- `tests/run.mjs` : tests de bout en bout Playwright (`node tests/run.mjs`) + captures dans `tests/shots/`.
+
+### Modèle de données `wines/<id>` (NE PAS casser : des données réelles existent)
+
+`nom, domaine, appellation, region, pays, millesime (number|null), couleur (rouge|blanc|rose|orange|effervescent|liquoreux),
+cepages[], mentions[] (bio|nature|biodynamie|sans sulfites ajoutés|vegan), nez, gout, accords, garde, avis, note (0-5),
+quantite, emplacement, photoId, creeLe, majLe` (dates ISO).
+
+Ajouter des champs est permis ; renommer ou changer le type d'un champ existant exige une migration à la lecture,
+qui accepte encore l'ancien format.
+
+## La boucle (une itération = une tâche)
+
+1. Lire `BACKLOG.md`, prendre **la première tâche non cochée de « À faire »**. Ne jamais prendre une tâche de « À discuter ».
+2. L'implémenter dans `index.html` en gardant le style existant (palette lie-de-vin, Young Serif + Figtree, cibles de 44 px).
+3. Ajouter ou adapter les tests dans `tests/run.mjs` et le mock si besoin. Lancer `node tests/run.mjs` : **tout doit passer**.
+   Regarder au moins une capture de `tests/shots/` pour vérifier le rendu à 390 px.
+4. Publier sur l'artifact :
+   - `get_artifact` pour obtenir la version en ligne, puis `publish_files` (slug ci-dessus, `base_version`, `label` court).
+   - Si la tâche ajoute une capacité : `declare_capabilities` **avant** de publier le code qui l'utilise
+     (la déclaration est complète : reprendre les capacités existantes de `artifact.json`).
+   - Mettre à jour `artifact.json` si les capacités changent.
+5. Dans `BACKLOG.md` : cocher la tâche et la déplacer dans « Fait » avec la date et la version publiée.
+6. Un commit par tâche (message en français, impératif), puis push.
+7. Passer à la tâche suivante.
+
+### Quand s'arrêter
+
+- Plus de tâche dans « À faire ».
+- Une tâche demande une décision de l'utilisateur (goût, coût, données) : la déplacer dans « À discuter » avec la question
+  précise, puis passer à la suivante.
+- Deux échecs de suite sur la même tâche (tests ou publication) : noter le blocage dans « À discuter » et s'arrêter.
+
+### Interdits
+
+- Écrire ou supprimer des données réelles de la cave (`db_write`) ou des photos (`delete_asset`) sans demande explicite.
+- Changer qui peut voir l'artifact.
+- Appeler `sample` en boucle ou au chargement : uniquement sur une action de l'utilisateur.
+- Injecter des données (db, réponses de Claude) en HTML sans `esc()`.

@@ -1,0 +1,37 @@
+# Backlog
+
+La boucle prend la première tâche non cochée de « À faire ». Réordonne, ajoute ou supprime librement.
+Une bonne tâche tient en une itération et a un critère « c'est fait quand… ».
+
+## À faire
+
+- [ ] **Détection des doublons à l'ajout** : quand la photo correspond à un vin déjà en cave (même nom/domaine/millésime),
+      proposer « Ajouter N bouteilles à la fiche existante » au lieu de créer un doublon.
+      Fait quand : le test ajoute deux fois la même étiquette et n'obtient qu'une fiche avec la quantité cumulée.
+- [ ] **Statut de garde** : à partir du champ « À boire » (ex. « 2025 – 2032 »), afficher un badge « À boire »,
+      « À garder » ou « Passe son apogée », et une puce de filtre « À boire maintenant ».
+      Fait quand : filtre et badges testés sur trois vins aux fenêtres différentes.
+- [ ] **Raccourcis du sommelier** : boutons prêts à l'emploi sous la zone de demande (« À offrir », « Apéritif »,
+      « Avec une viande rouge », « Avec du poisson », « Vin léger d'été ») qui remplissent la demande et la lancent.
+      Fait quand : un clic lance la recherche avec le bon texte.
+- [ ] **Journal de dégustation** : quand on retire une bouteille, proposer (sans l'imposer) de noter la date, l'occasion
+      et un avis ; afficher l'historique dans la fiche. Stockage : tableau `degustations[]` dans le document du vin.
+      Fait quand : retirer, noter, puis rouvrir la fiche montre l'entrée.
+- [ ] **Sauvegarde / export** : bouton « Copier ma cave (JSON) » et import d'un JSON collé, pour garder une copie
+      et préparer une migration future hors artifact.
+      Fait quand : l'export puis l'import dans une cave vide recrée les mêmes fiches (photos exceptées).
+- [ ] **Photo en grand** : toucher la photo dans la fiche l'ouvre en plein écran ; possibilité de remplacer la photo.
+- [ ] **Deuxième photo (contre-étiquette)** : envoyer les deux images à Claude pour une meilleure extraction.
+- [ ] **Vignette de l'artifact** : image d'aperçu (1200×630) sans données personnelles.
+
+## À discuter
+
+- [ ] **Prix** : suivre le prix d'achat et la valeur de la cave ? (champ `prix`, total en en-tête)
+- [ ] **Partage** : la cave sera-t-elle partagée (conjoint, amis en lecture seule) ? Cela change les règles d'accès.
+- [ ] **Migration** hors artifact (app hébergée + Supabase + API Claude) : quand et pourquoi ?
+
+## Fait
+
+- [x] **MVP** (2026-12-08, v0.1) : ajout par photo avec lecture de l'étiquette par Claude, fiche éditable (avis, note,
+      quantité, emplacement), inventaire avec +/−, filtres couleur/mentions/région/en cave, recherche texte,
+      sommelier en langage naturel, tests de bout en bout.
