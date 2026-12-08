@@ -44,6 +44,15 @@
       calls.push({ input, images: opts.images ? [].concat(opts.images).length : 0 });
       await new Promise((r) => setTimeout(r, 50));
       if (opts.images) return window.__mock.labelReply;
+      const ids = [...stores.wines.keys()];
+      if (Array.isArray(input)) {
+        return window.__mock.askReply ? window.__mock.askReply(ids, input) : { reponse: 'Voici mon conseil.', vins: ids.slice(0, 1).map((id) => ({ id, raison: 'Correspond.' })), achat: '' };
+      }
+      if (input.startsWith('Propose des accords')) {
+        const n = calls.filter((c) => typeof c.input === 'string' && c.input.startsWith('Propose des accords')).length;
+        return { plats: ['Dal de lentilles', 'Poulet rôti', 'Gratin de courge', 'Comté 18 mois', 'Tajine d’agneau'].map((p) => ({ plat: p + (n > 1 ? ' bis' : ''), pourquoi: 'Parce que.' })), service: '14 °C, sans carafe' };
+      }
+      if (input.startsWith('Que sais-tu')) return { connu: true, fichePro: 'Cuvée élevée en fût, à servir à 16 °C.' };
       if (input.startsWith('Donne la position')) {
         return { commune: 'Saint-Émilion', region: 'Bordeaux', pays: 'France', lat: 44.894, lng: -0.155, precision: 'commune' };
       }
@@ -51,8 +60,7 @@
         const items = input.split('\n').filter((l) => l.startsWith('{"i"')).map((l) => JSON.parse(l));
         return items.map((l, k) => ({ i: l.i, commune: 'Commune ' + k, region: 'Loire', pays: 'France', lat: 47.2 + k * 0.4, lng: -0.1 + k * 0.6, precision: 'commune' }));
       }
-      const ids = [...stores.wines.keys()];
-      return window.__mock.askReply ? window.__mock.askReply(ids) : { resultats: ids.slice(0, 1).map((id) => ({ id, raison: 'Correspond.' })), commentaire: '' };
+      throw { code: 'invalid_json', message: 'prompt inattendu dans le mock' };
     },
   });
   const caps = { db, assets, sample };
@@ -67,6 +75,7 @@
     labelReply: {
       nom: 'Les Cailloux', domaine: 'Domaine Test', appellation: 'Morgon', region: 'Beaujolais', pays: 'France', millesime: 2021,
       couleur: 'rouge', cepages: ['Gamay'], mentions: ['bio', 'nature'], nez: 'Cerise, pivoine', gout: 'Léger et fruité', accords: 'Charcuterie', garde: '2023 – 2027', lu: 'Morgon 2021',
+      fichePro: 'Le domaine conseille de le servir légèrement frais.',
     },
     askReply: null,
   };

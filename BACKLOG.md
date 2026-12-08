@@ -28,6 +28,12 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
       avec liens Google Maps (texte à copier), pour préparer un week-end.
 - [ ] **Vignerons : filtre par région et par type** (caviste, coopérative…) sous la carte.
 
+- [ ] **Retour avec un mot** : après « Réussi / Raté », pouvoir ajouter un commentaire (« trop tannique pour le saumon »).
+- [ ] **Accord depuis la conversation** : bouton « On l'a bu avec ça » sur un vin proposé par le sommelier, qui crée
+      le retour avec le plat de la question.
+- [ ] **Dîner complet** : menu + nombre d'invités → un vin par plat, en vérifiant le stock (1 bouteille pour 4 à 5).
+- [ ] **Conversation conservée** : garder la dernière conversation du sommelier entre deux visites.
+
 ## À discuter
 
 - [ ] **Prix** : suivre le prix d'achat et la valeur de la cave ? (champ `prix`, total en en-tête)
@@ -35,6 +41,11 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
 - [ ] **Migration** hors artifact (app hébergée + Supabase + API Claude) : quand et pourquoi ?
 
 ## Fait
+
+- [x] **Accords mets-vins** (2026-12-08, v0.3) : sommelier en conversation (questions de suivi, suggestion d'achat),
+      bouton « Accords » par bouteille (5 plats + service, mémorisés), retours réussi / raté transmis à Claude,
+      fiche pro par vin (connaissances de Claude signalées « à vérifier », ou texte collé).
+- [x] **Bouteilles par vigneron** (2026-12-08, v0.2.1) : total en cave sur la fiche et dans la liste.
 
 - [x] **Vignerons** (2026-12-08, v0.2) : page `#vignerons` avec carte de France zoomable, fiches (site, contact, notes,
       position via Claude), création des fiches depuis les domaines de la cave, « ce que j'ai goûté » par vigneron,

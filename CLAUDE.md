@@ -13,7 +13,8 @@ Recherche par filtres et par description libre (« un rouge fruité assez léger
 - Runtime claude.ai via `window.claude.use(...)` :
   - `db` : collections `wines` (un document par vin) et `producteurs` (règles : lecture/écriture `admin`, donc propriétaire et éditeurs seulement).
   - `assets` : photos des étiquettes (JPEG réduit à 1400 px) ; on stocke `photoId`, servi par `/_blob/<id>`.
-  - `sample` (avec images) : lecture d'étiquette et sommelier (recherche en langage naturel).
+  - `sample` (avec images) : lecture d'étiquette, fiche pro, sommelier en conversation, accords par vin.
+    Claude n'a **pas accès au web** depuis un artifact : ne jamais présenter ses connaissances comme une source vérifiée.
 - `tests/mock-claude.js` : faux runtime pour tester hors de claude.ai.
 - `tests/run.mjs` : tests de bout en bout Playwright (`node tests/run.mjs`) + captures dans `tests/shots/`.
 
@@ -22,6 +23,10 @@ Recherche par filtres et par description libre (« un rouge fruité assez léger
 `nom, domaine, appellation, region, pays, millesime (number|null), couleur (rouge|blanc|rose|orange|effervescent|liquoreux),
 cepages[], mentions[] (bio|nature|biodynamie|sans sulfites ajoutés|vegan), nez, gout, accords, garde, avis, note (0-5),
 quantite, emplacement, photoId, creeLe, majLe` (dates ISO).
+
+Champs ajoutés pour les accords : `fichePro` (texte : connaissances de Claude préfixées « D’après les connaissances de
+Claude (à vérifier) : », ou texte collé par l'utilisateur), `accordsIA` ({plats:[{plat,pourquoi}], service, date}),
+`retours` ([{plat, ok, date, mot?}] : accords réussis ou ratés, transmis à Claude dans chaque demande).
 
 `producteurId` (optionnel) relie explicitement un vin à une fiche vigneron ; sinon le lien se fait par le nom du domaine
 (normalisé, sans « Domaine », « Château »…).
