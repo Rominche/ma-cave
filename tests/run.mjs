@@ -86,6 +86,15 @@ const saved = await page.evaluate(() => [...window.__mock.docs.values()].find((w
 ok(saved && saved.quantite === 6 && saved.note === 5 && saved.avis.includes('poulet') && saved.photoId, 'bouteille enregistrée avec avis, note, quantité et photo');
 ok(saved && Array.isArray(saved.cepages) && saved.cepages[0] === 'Gamay', 'cépages enregistrés en liste');
 ok(saved && /servir légèrement frais/.test(saved.fichePro || ''), 'fiche pro enregistrée');
+const extractPrompt = await page.evaluate(() => window.__mock.calls.find((c) => c.images).input);
+ok(/Ne déduis jamais un profil/.test(extractPrompt) && !/profil typique/.test(extractPrompt), 'lecture d’étiquette : aucune déduction du nez ni de la bouche');
+
+console.log('Étiquette sans note de dégustation');
+await page.evaluate(() => { Object.assign(window.__mock.labelReply, { nez: '', gout: '', accords: '', garde: '' }); });
+await page.setInputFiles('#pick', { name: 'etiquette2.png', mimeType: 'image/png', buffer: png });
+await page.waitForFunction(() => /à toi de les noter/.test(document.querySelector('#status').textContent));
+ok(await page.inputValue('[name=nez]') === '' && await page.inputValue('[name=gout]') === '', 'nez et bouche laissés vides, avec un message clair');
+await page.click('#close');
 
 console.log('Fiche pro d’un vin existant');
 await page.click('#list .wine[data-id=b] .info');

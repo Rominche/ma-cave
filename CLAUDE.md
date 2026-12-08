@@ -73,6 +73,9 @@ qui accepte encore l'ancien format.
 
 ### Interdits
 
+- **Faire déduire par Claude le nez, la bouche, les accords ou la garde d'un vin** (profil type d'appellation ou de
+  cépage). Ces champs ne viennent que de l'étiquette ou de l'utilisateur. Volonté explicite de l'utilisateur.
+
 - Écrire ou supprimer des données réelles de la cave (`db_write`) ou des photos (`delete_asset`) sans demande explicite.
 - Changer qui peut voir l'artifact.
 - Appeler `sample` en boucle ou au chargement : uniquement sur une action de l'utilisateur.

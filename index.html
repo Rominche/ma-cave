@@ -240,8 +240,8 @@ form textarea{min-height:70px;resize:vertical}
       <label>Couleur<select name="couleur" id="couleurSel"></select></label>
       <label class="full">Cépages (séparés par des virgules)<input name="cepages"></label>
       <div class="full"><span class="note">Mentions</span><div class="chips" id="labelChips"></div></div>
-      <label class="full">Nez<textarea name="nez"></textarea></label>
-      <label class="full">Bouche / goût<textarea name="gout"></textarea></label>
+      <label class="full">Nez<textarea name="nez" placeholder="Ta dégustation, ou ce qu'indique la contre-étiquette"></textarea></label>
+      <label class="full">Bouche / goût<textarea name="gout" placeholder="Ta dégustation, ou ce qu'indique la contre-étiquette"></textarea></label>
       <label>Accords<input name="accords"></label>
       <label>À boire<input name="garde" placeholder="ex. 2025 – 2032"></label>
       <label class="full pro">Fiche pro : ce qu'en disent le domaine, le caviste ou la critique<textarea name="fichePro" placeholder="Rempli par Claude d'après ses connaissances, à vérifier. Tu peux aussi coller ici la fiche technique du domaine."></textarea></label>
@@ -468,16 +468,17 @@ async function shrink(file){
     const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85));}catch{return file}
 }
-const PRO_SPEC=`ce que le domaine, les cavistes ou la critique disent de CETTE cuvée (ou à défaut de ce domaine) si tu les connais précisément : style, vinification ou élevage notable, accords conseillés, température de service, carafage, garde ; 3 à 5 phrases. Chaîne vide si tu ne connais ni la cuvée ni le domaine. N'invente aucune citation, note de critique, prix ni chiffre`;
+const PRO_SPEC=`ce que le domaine, les cavistes ou la critique disent réellement de CETTE cuvée (ou à défaut de ce domaine) si tu les connais précisément, sans jamais décrire un profil type d'appellation ou de cépage : style, vinification ou élevage notable, accords conseillés, température de service, carafage, garde ; 3 à 5 phrases. Chaîne vide si tu ne connais ni la cuvée ni le domaine. N'invente aucune citation, note de critique, prix ni chiffre`;
 const PRO_TAG='D’après les connaissances de Claude (à vérifier) : ';
 const EXTRACT=`Tu es sommelier. La photo montre l'étiquette (ou la bouteille) d'un vin de ma cave.
-Lis tout ce qui est visible et complète avec tes connaissances de l'appellation, du domaine et de la cuvée.
+Lis tout ce qui est visible. Pour l'identité du vin (région, pays, cépages imposés par l'appellation), tu peux compléter avec des faits certains.
+RÈGLE STRICTE pour "nez", "gout", "accords" et "garde" : remplis-les UNIQUEMENT avec ce qui est écrit sur l'étiquette ou la contre-étiquette visible sur la photo. Sinon, chaîne vide. Ne déduis jamais un profil à partir de l'appellation, du cépage ou du millésime.
 Réponds uniquement par un objet JSON avec ces clés (chaîne vide ou null si inconnu) :
 {"nom":"nom de la cuvée ou du vin","domaine":"","appellation":"","region":"région viticole, ex. Bordeaux, Loire, Bourgogne","pays":"","millesime":2019,
 "couleur":"rouge|blanc|rose|orange|effervescent|liquoreux","cepages":["..."],"mentions":["bio","nature","biodynamie","sans sulfites ajoutés","vegan"],
-"nez":"arômes typiques, 1 phrase","gout":"bouche : corps, fruit, tanins, acidité, 1 à 2 phrases","accords":"2 à 4 plats","garde":"ex. 2024 – 2030","lu":"ce que tu as réellement lu sur l'étiquette, en bref",
+"nez":"seulement si écrit sur la bouteille","gout":"seulement si écrit sur la bouteille","accords":"seulement si écrit sur la bouteille","garde":"seulement si écrit sur la bouteille","lu":"ce que tu as réellement lu sur l'étiquette, en bref",
 "fichePro":"PROFESSIONNEL"}
-"mentions" ne contient que des mentions visibles sur l'étiquette ou certaines pour ce domaine. Le nez et la bouche peuvent être le profil typique de la cuvée ; écris en français.`.replace('PROFESSIONNEL',PRO_SPEC);
+"mentions" ne contient que des mentions visibles sur l'étiquette ou certaines pour ce domaine. Écris en français.`.replace('PROFESSIONNEL',PRO_SPEC);
 async function fromPhoto(file){
   if(!file)return;
   const small=await shrink(file);
@@ -497,7 +498,8 @@ async function fromPhoto(file){
     if(CMAP[norm(o.couleur)]&&!f.couleur.value)f.couleur.value=norm(o.couleur);
     if(Array.isArray(o.cepages)&&keep('cepages'))f.cepages.value=o.cepages.map(String).join(', ');
     if(Array.isArray(o.mentions)){for(const m of o.mentions.map(x=>norm(x))){const hit=MENTIONS.find(x=>norm(x)===m);if(hit)ment.add(hit)}paintMent()}
-    $('#status').textContent='Fiche pré-remplie par Claude'+(o.lu?' — lu : '+String(o.lu).slice(0,160):'')+'. Vérifie et complète.';
+    const vide=!f.nez.value.trim()&&!f.gout.value.trim();
+    $('#status').textContent='Fiche pré-remplie par Claude'+(o.lu?' — lu : '+String(o.lu).slice(0,160):'')+'. '+(vide?'Nez et bouche non indiqués sur la bouteille : à toi de les noter après dégustation.':'Vérifie et complète.');
   }catch(err){
     if(err?.code==='cancelled')return;
     $('#status').className='status err';
