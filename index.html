@@ -42,6 +42,10 @@ button{cursor:pointer}
 .bar .wrap,.main{max-width:860px;margin:auto}
 .row{display:flex;gap:8px;align-items:center}
 .search{flex:1;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:16px}
+.sort{flex:none;appearance:none;-webkit-appearance:none;min-height:44px;padding:10px 34px 10px 14px;border-radius:12px;border:1px solid var(--line);font-size:16px;font-weight:500;color:var(--ink);cursor:pointer;
+background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a07f87' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 13px center}
+.sort:hover{border-color:var(--mute)}
+.sort option{background:var(--bg);color:var(--ink)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
 .chip{flex:none;min-height:36px;padding:6px 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:14px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -112,8 +116,8 @@ form textarea{min-height:70px;resize:vertical}
 <div class="bar"><div class="wrap">
   <div class="row">
     <input class="search" id="q" type="search" placeholder="Chercher : domaine, cépage, région…" aria-label="Chercher dans la cave">
-    <select class="btn" id="sort" aria-label="Trier">
-      <option value="recent">Récents</option><option value="nom">Nom</option><option value="millesime">Millésime</option><option value="note">Note</option>
+    <select class="sort" id="sort" aria-label="Trier par">
+      <option value="recent">Plus récents</option><option value="nom">Nom A → Z</option><option value="millesime">Millésime</option><option value="note">Mieux notés</option>
     </select>
   </div>
   <div class="chips" id="chips" role="group" aria-label="Filtres"></div>
