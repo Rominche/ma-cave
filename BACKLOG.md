@@ -38,7 +38,8 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
 
 - [ ] **Prix** : suivre le prix d'achat et la valeur de la cave ? (champ `prix`, total en en-tête)
 - [ ] **Partage** : la cave sera-t-elle partagée (conjoint, amis en lecture seule) ? Cela change les règles d'accès.
-- [ ] **Migration** hors artifact (app hébergée + Supabase + API Claude) : quand et pourquoi ?
+- [ ] **Migration** hors artifact : étude dans [docs/etude-react-native-ovh.md](docs/etude-react-native-ovh.md)
+      (React Native ou PWA, API sur OVH, PostgreSQL auto-hébergé). Décisions listées en fin d'étude.
       Exigence : **le serveur MCP est rapatrié et continue** (nouvelle source de données dans `mcp/`, même format
       `ma-cave` v1, mêmes outils). La migration permettra des outils d'écriture (retour d'accord, retirer une bouteille)
       et la fin de l'export manuel.

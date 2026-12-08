@@ -1,2 +1,6 @@
 tests/shots/
 node_modules/
+docs/graphes/*.finalize*.json
+docs/graphes/*.browser-check.json
+docs/graphes/*.delivery.json
+docs/graphes/review-*/

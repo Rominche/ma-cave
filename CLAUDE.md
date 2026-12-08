@@ -21,6 +21,8 @@ Recherche par filtres et par description libre (« un rouge fruité assez léger
   exportable ; toute modification incompatible exige `version: 2` et sa prise en charge dans `mcp/cave.js`.
   **En cas de migration hors artifact, le MCP est conservé** : on lui ajoute une source qui lit la nouvelle base et
   renvoie le même format ; les outils exposés à l'agent ne changent pas.
+- `docs/` : documentation et études (`docs/README.md`). Graphes faits avec Archify : on modifie le `.json` de
+  `docs/graphes/`, puis on régénère le `.html` et le `.svg` (commandes dans `docs/README.md`).
 - `tests/mock-claude.js` : faux runtime pour tester hors de claude.ai.
 - `tests/run.mjs` : tests de bout en bout Playwright (`node tests/run.mjs`) + captures dans `tests/shots/`.
 
