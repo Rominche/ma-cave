@@ -15,6 +15,12 @@ Recherche par filtres et par description libre (« un rouge fruité assez léger
   - `assets` : photos des étiquettes (JPEG réduit à 1400 px) ; on stocke `photoId`, servi par `/_blob/<id>`.
   - `sample` (avec images) : lecture d'étiquette, fiche pro, sommelier en conversation, accords par vin.
     Claude n'a **pas accès au web** depuis un artifact : ne jamais présenter ses connaissances comme une source vérifiée.
+  - `downloads` : export `ma-cave.json` (bas de la page Bouteilles).
+- `mcp/` : serveur MCP en lecture seule qui lit l'export (`npm test` dans `mcp/`). Voir `mcp/README.md`.
+  **Le format d'export `ma-cave` v1 est un contrat** entre l'app et le MCP : tout champ ajouté au modèle doit rester
+  exportable ; toute modification incompatible exige `version: 2` et sa prise en charge dans `mcp/cave.js`.
+  **En cas de migration hors artifact, le MCP est conservé** : on lui ajoute une source qui lit la nouvelle base et
+  renvoie le même format ; les outils exposés à l'agent ne changent pas.
 - `tests/mock-claude.js` : faux runtime pour tester hors de claude.ai.
 - `tests/run.mjs` : tests de bout en bout Playwright (`node tests/run.mjs`) + captures dans `tests/shots/`.
 
@@ -46,7 +52,8 @@ qui accepte encore l'ancien format.
 
 1. Lire `BACKLOG.md`, prendre **la première tâche non cochée de « À faire »**. Ne jamais prendre une tâche de « À discuter ».
 2. L'implémenter dans `index.html` en gardant le style existant (palette lie-de-vin, Young Serif + Figtree, cibles de 44 px).
-3. Ajouter ou adapter les tests dans `tests/run.mjs` et le mock si besoin. Lancer `node tests/run.mjs` : **tout doit passer**.
+3. Ajouter ou adapter les tests dans `tests/run.mjs` et le mock si besoin. Lancer `node tests/run.mjs` et, si la tâche
+   touche aux données ou à `mcp/`, `cd mcp && npm test` : **tout doit passer**.
    Regarder au moins une capture de `tests/shots/` pour vérifier le rendu à 390 px.
 4. Publier sur l'artifact :
    - `get_artifact` pour obtenir la version en ligne, puis `publish_files` (slug ci-dessus, `base_version`, `label` court).

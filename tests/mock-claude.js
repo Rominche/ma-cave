@@ -63,10 +63,12 @@
       throw { code: 'invalid_json', message: 'prompt inattendu dans le mock' };
     },
   });
-  const caps = { db, assets, sample };
+  const saves = [];
+  const downloads = { async save({ filename, data }) { saves.push({ filename, data }); return { status: 'saved' }; } };
+  const caps = { db, assets, sample, downloads };
   window.claude = { use: async (name) => caps[name] ?? null };
   window.__mock = {
-    docs: stores.wines, prods: stores.producteurs, calls,
+    docs: stores.wines, prods: stores.producteurs, calls, saves,
     seed(list, col = 'wines') {
       const m = stores[col];
       for (const w of list) { const b = { ...w }; Reflect.deleteProperty(b, 'id'); m.set(w.id, b); }

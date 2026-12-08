@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ma cave</title>
-<meta name="claude:search" content="Inventaire de cave à vin personnelle : on photographie une étiquette, Claude en extrait l'appellation, le millésime, la couleur, le nez et la bouche, puis on note son avis et le nombre de bouteilles. Recherche par filtres (rouge, blanc, orange, nature, bio, région) ou en conversant avec un sommelier qui propose des accords mets-vins (« je fais un dal de lentilles, que boire ? »), avec suggestions de plats par bouteille et retours réussi / raté. Une seconde page tient le carnet des vignerons et cavistes sur une carte de France zoomable, avec site web, notes et vins goûtés. Interface mobile lie-de-vin, en forme de livre de cave.">
+<meta name="claude:search" content="Inventaire de cave à vin personnelle : on photographie une étiquette, Claude en extrait l'appellation, le millésime, la couleur, le nez et la bouche, puis on note son avis et le nombre de bouteilles. Recherche par filtres (rouge, blanc, orange, nature, bio, région) ou en conversant avec un sommelier qui propose des accords mets-vins (« je fais un dal de lentilles, que boire ? »), avec suggestions de plats par bouteille et retours réussi / raté. Export JSON de la cave pour un agent conversationnel via un serveur MCP. Une seconde page tient le carnet des vignerons et cavistes sur une carte de France zoomable, avec site web, notes et vins goûtés. Interface mobile lie-de-vin, en forme de livre de cave.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -78,6 +78,9 @@ background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 .rets .ok{color:#3f7a4a;font-weight:600}.rets .ko{color:var(--accInk);font-weight:600}
 .rets button{width:36px;height:36px;border:0;background:none;font-size:18px;color:var(--mute)}
 .pro textarea{min-height:110px}
+.share{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.share h2{font-size:20px;margin-bottom:6px}
+.share .row{flex-wrap:wrap;margin-top:10px}
 .list{display:grid;gap:10px}
 .wine{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .wine.out{opacity:.55}
@@ -198,6 +201,11 @@ form textarea{min-height:70px;resize:vertical}
     <div class="row"><button class="btn pri" id="askGo" type="button">Demander</button><button class="btn" id="askClear" type="button" hidden>Nouvelle question</button><span class="note" id="askNote"></span></div>
   </section>
   <div class="list" id="list"></div>
+  <section class="share" id="share" hidden>
+    <h2>Partager avec un agent</h2>
+    <p class="note">Exporte ta cave (vins, vignerons, fiches pro, accords et retours) dans un fichier <b>ma-cave.json</b>, que le serveur MCP « ma-cave » met à disposition d'un agent conversationnel. Ce fichier contient tes données personnelles : garde-le pour toi. Réexporte après chaque changement important.</p>
+    <div class="row"><button class="btn" type="button" id="expGo">Télécharger ma-cave.json</button><button class="btn" type="button" id="expCopy">Copier le JSON</button><span class="status" id="expNote"></span></div>
+  </section>
 </main>
 </div>
 
@@ -301,7 +309,7 @@ const COUL=[['rouge','Rouge','#8b1e35'],['blanc','Blanc','#e6d27a'],['rose','Ros
 const CMAP=Object.fromEntries(COUL.map(c=>[c[0],c]));
 const MENTIONS=['bio','nature','biodynamie','sans sulfites ajoutés','vegan'];
 const FIELDS=['nom','domaine','appellation','region','pays','couleur','nez','gout','accords','garde','avis','emplacement','producteurId','fichePro'];
-let db=null,assets=null,sample=null,canImg=false,loaded=false;
+let db=null,assets=null,sample=null,downloads=null,canImg=false,loaded=false;
 let wines=[];
 const st={q:'',coul:new Set(),ment:new Set(),region:'',stock:true,sort:'recent',chat:[]};
 const writes={};
@@ -368,7 +376,7 @@ function renderIA(){
     return `<div class="msg bot">${m.reponse?`<p>${esc(m.reponse)}</p>`:''}${rows.length?`<div class="list">${rows.map(([w,y])=>card(w,y)).join('')}</div>`:''}${m.achat?`<p class="buy"><b>À acheter :</b> ${esc(m.achat)}</p>`:''}</div>`;
   }).join('');
 }
-const render=()=>{renderHead();renderChips();renderList();renderIA();renderV();if(accW)renderAcc()};
+const render=()=>{renderHead();renderChips();renderList();renderIA();renderV();renderShare();if(accW)renderAcc()};
 
 /* ---------- filtres et liste ---------- */
 $('#q').addEventListener('input',e=>{st.q=e.target.value;renderList()});
@@ -770,13 +778,27 @@ $('#fromWines').addEventListener('click',async()=>{
   b.disabled=false;fitted=false;setTimeout(()=>{if(!$('#vVign').hidden){fitted=true;fit()}},300);
 });
 
+/* ---------- export pour un agent (format ma-cave v1, lu par mcp/) ---------- */
+const exportJSON=()=>JSON.stringify({format:'ma-cave',version:1,exporteLe:new Date().toISOString(),vins:wines.map(w=>({...w})),vignerons:prods.map(p=>({...p}))},null,1);
+$('#expGo').addEventListener('click',async()=>{
+  const b=$('#expGo');b.disabled=true;
+  try{await downloads.save({filename:'ma-cave.json',data:exportJSON()});$('#expNote').textContent=`Exporté : ${wines.length} vin${wines.length>1?'s':''}, ${prods.length} vigneron${prods.length>1?'s':''}.`}
+  catch(err){$('#expNote').textContent=err?.code==='declined'?'Export annulé.':err?.code==='host_unavailable'?'Enregistrement impossible dans cette app : ouvre la page dans un navigateur, ou utilise « Copier le JSON ».':'Téléchargement indisponible ici : utilise « Copier le JSON ».'}
+  finally{b.disabled=false}
+});
+$('#expCopy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(exportJSON());$('#expNote').textContent='JSON copié : colle-le dans un fichier ma-cave.json.'}
+  catch{$('#expNote').textContent='Copie refusée par le navigateur : utilise le téléchargement.'}
+});
+const renderShare=()=>{$('#share').hidden=!(db&&loaded&&wines.length);$('#expGo').hidden=!downloads};
+
 /* ---------- connexion ---------- */
 route();render();
 const timer=setTimeout(()=>{if(!loaded)banner('La cave ne répond pas encore… les données apparaîtront dès que possible.')},10000);
 (async()=>{
   const c=window.claude;
   if(!c?.use){clearTimeout(timer);loaded=ploaded=true;banner('Ouvre cette page dans Claude pour accéder à ta cave.');render();return}
-  [db,assets,sample]=await Promise.all(['db','assets','sample'].map(n=>c.use(n).catch(()=>null)));
+  [db,assets,sample,downloads]=await Promise.all(['db','assets','sample','downloads'].map(n=>c.use(n).catch(()=>null)));
   if(sample){const l=await sample.limits().catch(()=>null);canImg=!!l?.images}
   else $('#ask').hidden=true;
   if(!db){clearTimeout(timer);loaded=ploaded=true;banner('La cave n’est pas accessible dans cette vue : connecte-toi à Claude.');render();return}

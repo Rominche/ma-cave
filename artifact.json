@@ -20,6 +20,7 @@
     "assets": {},
     "sample": {
       "images": true
-    }
+    },
+    "downloads": true
   }
 }

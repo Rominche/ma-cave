@@ -232,6 +232,23 @@ await page.waitForSelector('#prodLink [data-goprod]');
 await page.click('#prodLink [data-goprod]');
 await page.waitForFunction(() => !document.querySelector('#vVign').hidden && /Domaine des Roches/.test(document.querySelector('#pcard h2')?.textContent || ''), null, { timeout: 5000 }).then(() => ok(true, 'depuis un vin, ouvrir la fiche de son vigneron'), () => ok(false, 'depuis un vin, ouvrir la fiche de son vigneron'));
 
+console.log('Export pour l’agent (contrat avec mcp/)');
+await page.click('#tCave');
+await page.waitForSelector('#share:not([hidden])');
+await page.click('#expGo');
+await page.waitForFunction(() => window.__mock.saves.length === 1);
+const saveRec = await page.evaluate(() => window.__mock.saves[0]);
+ok(saveRec.filename === 'ma-cave.json', 'fichier ma-cave.json proposé');
+const exp = JSON.parse(saveRec.data);
+ok(exp.format === 'ma-cave' && exp.version === 1 && exp.vins.length > 0 && exp.vignerons.length > 0 && exp.vins.every((w) => w.id), 'export : format v1 avec ids, vins et vignerons');
+const expFile = path.join(shots, 'export-ma-cave.json');
+fs.writeFileSync(expFile, saveRec.data);
+const { createStore } = await import('../mcp/cave.js');
+const cave = createStore(expFile)();
+const roche = cave.listerVignerons({ texte: 'roches' })[0];
+ok(cave.resume().vinsEnCave > 0 && roche && roche.vinsGoutes === 2, 'le serveur MCP lit l’export de l’app');
+ok(/Réussi|réussi|true/.test(JSON.stringify(cave.contexteAccords().retours)), 'retours d’accords présents dans l’export');
+
 console.log('Largeur');
 ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'aucun débordement horizontal à 390px');
 

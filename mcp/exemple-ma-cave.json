@@ -1,0 +1,16 @@
+{
+  "format": "ma-cave",
+  "version": 1,
+  "exporteLe": "2026-12-08T12:00:00.000Z",
+  "vins": [
+    { "id": "w1", "nom": "Cuvée Silex", "domaine": "Domaine des Roches", "appellation": "Saumur", "region": "Loire", "pays": "France", "millesime": 2022, "couleur": "blanc", "cepages": ["Chenin"], "mentions": ["bio"], "nez": "Agrumes, pierre à fusil", "gout": "Tendu, salin", "garde": "2024 – 2030", "avis": "Superbe sur des huîtres", "note": 5, "quantite": 3, "emplacement": "Casier A", "photoId": "asset1", "fichePro": "D’après les connaissances de Claude (à vérifier) : élevé sur lies.", "retours": [{ "plat": "Huîtres", "ok": true, "date": "2026-11-02T20:00:00Z" }] },
+    { "id": "w2", "nom": "Rouge de soif", "domaine": "Domaine des Roches", "appellation": "Saumur-Champigny", "region": "Loire", "millesime": 2023, "couleur": "rouge", "cepages": ["Cabernet franc"], "mentions": [], "quantite": 0, "note": 3, "retours": [{ "plat": "Saumon grillé", "ok": false, "mot": "trop tannique", "date": "2026-10-01T20:00:00Z" }] },
+    { "id": "w3", "nom": "Grand vin", "domaine": "Château Belair", "appellation": "Saint-Émilion", "region": "Bordeaux", "millesime": 2016, "couleur": "rouge", "cepages": ["Merlot", "Cabernet franc"], "mentions": [], "quantite": 6 },
+    { "id": "w4", "nom": "Macération", "domaine": "Mas Z", "region": "Roussillon", "couleur": "orange", "cepages": ["Macabeu"], "mentions": ["nature", "bio"], "quantite": 1, "producteurId": "p3" }
+  ],
+  "vignerons": [
+    { "id": "p1", "nom": "Domaine des Roches", "type": "vigneron", "commune": "Saumur", "region": "Loire", "pays": "France", "site": "https://www.domaine-des-roches.fr", "notes": "Visite en mai", "lat": 47.26, "lng": -0.08, "precision": "commune" },
+    { "id": "p2", "nom": "Château Belair", "type": "chateau", "commune": "Saint-Émilion", "region": "Bordeaux", "lat": 44.89, "lng": -0.15 },
+    { "id": "p3", "nom": "Les vins de Zélie", "type": "vigneron", "region": "Roussillon" }
+  ]
+}

@@ -17,8 +17,8 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
 - [ ] **Journal de dégustation** : quand on retire une bouteille, proposer (sans l'imposer) de noter la date, l'occasion
       et un avis ; afficher l'historique dans la fiche. Stockage : tableau `degustations[]` dans le document du vin.
       Fait quand : retirer, noter, puis rouvrir la fiche montre l'entrée.
-- [ ] **Sauvegarde / export** : bouton « Copier ma cave (JSON) » et import d'un JSON collé, pour garder une copie
-      et préparer une migration future hors artifact.
+- [ ] **Import** (l'export `ma-cave.json` existe déjà) : importer un JSON collé ou choisi, pour restaurer une sauvegarde
+      et préparer une migration hors artifact.
       Fait quand : l'export puis l'import dans une cave vide recrée les mêmes fiches (photos exceptées).
 - [ ] **Photo en grand** : toucher la photo dans la fiche l'ouvre en plein écran ; possibilité de remplacer la photo.
 - [ ] **Deuxième photo (contre-étiquette)** : envoyer les deux images à Claude pour une meilleure extraction.
@@ -39,8 +39,16 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
 - [ ] **Prix** : suivre le prix d'achat et la valeur de la cave ? (champ `prix`, total en en-tête)
 - [ ] **Partage** : la cave sera-t-elle partagée (conjoint, amis en lecture seule) ? Cela change les règles d'accès.
 - [ ] **Migration** hors artifact (app hébergée + Supabase + API Claude) : quand et pourquoi ?
+      Exigence : **le serveur MCP est rapatrié et continue** (nouvelle source de données dans `mcp/`, même format
+      `ma-cave` v1, mêmes outils). La migration permettra des outils d'écriture (retour d'accord, retirer une bouteille)
+      et la fin de l'export manuel.
+- [ ] **MCP distant** : pour un agent qui ne lance pas de serveur local (ChatGPT, agent hébergé), exposer le MCP en HTTP
+      avec authentification. Plus simple après la migration.
 
 ## Fait
+
+- [x] **MCP « ma-cave »** (2026-12-08, v0.4) : export `ma-cave.json` dans l'app (téléchargement ou copie), serveur MCP
+      stdio en lecture seule (6 outils), tests du serveur et test de contrat app → MCP.
 
 - [x] **Accords mets-vins** (2026-12-08, v0.3) : sommelier en conversation (questions de suivi, suggestion d'achat),
       bouton « Accords » par bouteille (5 plats + service, mémorisés), retours réussi / raté transmis à Claude,
