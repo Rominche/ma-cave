@@ -24,6 +24,7 @@ concurrency:
 jobs:
   image:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
       SCW_REGISTRY: ${{ vars.SCW_REGISTRY }}
