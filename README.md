@@ -7,4 +7,6 @@ Je retrouve un vin par filtres (orange, nature, bio, Bordeaux…) ou en le décr
 - **App** : https://claude.ai/artifact/Pbqgk3y51i6ewG3S4iEuFA (artifact Claude, privé)
 - **Tests** : `node tests/run.mjs` (Playwright)
 - **Agent conversationnel** : serveur MCP en lecture seule dans [`mcp/`](mcp/README.md)
+- **Migration en cours** : API dans [`server/`](server/), appli mobile Expo dans [`app/`](app/), image Docker et APK
+  construits par GitHub Actions : voir [`docs/ci.md`](docs/ci.md)
 - **Développement** : en boucle agentique, voir [`CLAUDE.md`](CLAUDE.md) et [`BACKLOG.md`](BACKLOG.md)

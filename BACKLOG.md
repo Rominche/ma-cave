@@ -37,8 +37,9 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
 ## À discuter
 
 - [ ] **Partage** : la cave sera-t-elle partagée (conjoint, amis en lecture seule) ? Cela change les règles d'accès.
-- [ ] **Migration** hors artifact : étude dans [docs/etude-react-native-ovh.md](docs/etude-react-native-ovh.md)
-      (React Native ou PWA, API sur OVH, PostgreSQL auto-hébergé). Décisions listées en fin d'étude.
+- [ ] **Migration** hors artifact : étude dans [docs/etude-react-native-ovh.md](docs/etude-react-native-ovh.md).
+      Décidé (21/12/2026) : **Expo**, Android d'abord, hébergement **Scaleway**. Squelette et CI en place
+      ([docs/ci.md](docs/ci.md)). Reste à décider : nom de domaine, partage avec des proches, date de bascule.
       Exigence : **le serveur MCP est rapatrié et continue** (nouvelle source de données dans `mcp/`, même format
       `ma-cave` v1, mêmes outils). La migration permettra des outils d'écriture (retour d'accord, retirer une bouteille)
       et la fin de l'export manuel.
@@ -46,6 +47,10 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
       avec authentification. Plus simple après la migration.
 
 ## Fait
+
+- [x] **Squelette de migration et CI** (2026-12-21) : API Fastify `server/` (route `/health`, Dockerfile), appli Expo
+      `app/` qui affiche l'état du serveur, workflows GitHub : image vers le Container Registry Scaleway et APK
+      Android publié dans la release `android-latest`.
 
 - [x] **Estimation de la cave** (2026-12-08, v0.5) : encart replié en bas de la page, fourchette de valeur par Claude
       (sur demande, sans accès aux cotes), prix d'achat facultatif sur la fiche, vins qui ont pris ou perdu de la valeur.

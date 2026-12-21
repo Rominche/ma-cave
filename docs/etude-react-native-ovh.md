@@ -3,6 +3,11 @@
 *Décembre 2026. Étude préliminaire : rien n'est engagé. L'accès à la configuration OVH sera fourni plus tard, les
 choix d'hébergement ci-dessous sont donc à confirmer sur l'existant.*
 
+> **Mise à jour (21 décembre 2026)** : l'hébergement se fera finalement chez **Scaleway** (Instance + Container
+> Registry) et non chez OVH. L'architecture reste la même (Docker Compose, PostgreSQL auto-hébergé, Caddy) ; dans la
+> suite, lire « Scaleway » à la place d'« OVH » et « Object Storage Scaleway » pour les sauvegardes. Le squelette
+> (API, appli Expo, CI) est en place : voir [ci.md](ci.md).
+
 ## En bref
 
 - **Faisable sans surprise.** Toute la logique actuelle (`index.html`) se répartit entre une app React Native (écrans)
@@ -145,9 +150,9 @@ réduire avec le choix du modèle Claude et les quotas.
 
 ## Décisions à prendre
 
-- [ ] React Native (Expo) ou PWA ?
-- [ ] iOS, Android ou les deux ? (iOS implique 99 $ par an)
-- [ ] VM existante sur ton cloud OVH ou nouvelle VM dédiée ? (en attente de l'accès à la configuration)
+- [x] React Native (Expo) ou PWA ? **Expo** (21/12/2026)
+- [ ] iOS, Android ou les deux ? (iOS implique 99 $ par an) : **Android d'abord**, APK installé directement
+- [x] VM existante sur ton cloud OVH ou nouvelle VM dédiée ? **Scaleway** à la place d'OVH (21/12/2026)
 - [ ] Nom de domaine à utiliser
 - [ ] App strictement personnelle, ou partagée avec des proches ? (change l'authentification et les règles d'accès)
 - [ ] Quand migrer : l'artifact actuel continue de fonctionner en attendant

@@ -1,0 +1,25 @@
+{
+  "name": "ma-cave-api",
+  "version": "0.1.0",
+  "description": "API de Ma cave (squelette) : Fastify, destinée à une image Docker sur Scaleway",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "npm run build && node dist/index.js",
+    "test": "npm run build && node --test dist/"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "fastify": "^5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}

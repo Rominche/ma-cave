@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Ma cave",
+    "slug": "ma-cave",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.rominche.macave"
+    },
+    "android": {
+      "package": "com.rominche.macave",
+      "adaptiveIcon": {
+        "backgroundColor": "#6B1E2E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

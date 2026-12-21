@@ -4,3 +4,7 @@ docs/graphes/*.finalize*.json
 docs/graphes/*.browser-check.json
 docs/graphes/*.delivery.json
 docs/graphes/review-*/
+
+# Clés de signature Android : jamais dans le dépôt
+*.jks
+*.keystore

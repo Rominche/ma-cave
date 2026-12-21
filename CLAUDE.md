@@ -21,6 +21,13 @@ Recherche par filtres et par description libre (« un rouge fruité assez léger
   exportable ; toute modification incompatible exige `version: 2` et sa prise en charge dans `mcp/cave.js`.
   **En cas de migration hors artifact, le MCP est conservé** : on lui ajoute une source qui lit la nouvelle base et
   renvoie le même format ; les outils exposés à l'agent ne changent pas.
+- `server/` et `app/` : **squelette de la migration** (API Fastify en TypeScript, Node 22 ; appli Expo en TypeScript).
+  Ils ne font encore que vérifier la connexion (`GET /health`). Tests : `cd server && npm test` ;
+  `cd app && npm run typecheck`. `app/AGENTS.md` donne les règles Expo (toujours `npx expo install`, doc versionnée).
+  Les dossiers natifs `app/android` et `app/ios` sont générés (`expo prebuild`) et jamais versionnés.
+  CI : `.github/workflows/server-image.yml` (image vers le Container Registry Scaleway) et `android-apk.yml`
+  (APK publié dans la release `android-latest`), configuration dans `docs/ci.md`.
+  La boucle ne touche pas à ces dossiers tant que la migration est dans « À discuter ».
 - `docs/` : documentation et études (`docs/README.md`). Graphes faits avec Archify : on modifie le `.json` de
   `docs/graphes/`, puis on régénère le `.html` et le `.svg` (commandes dans `docs/README.md`).
 - `tests/mock-claude.js` : faux runtime pour tester hors de claude.ai.

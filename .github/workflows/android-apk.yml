@@ -1,0 +1,121 @@
+# APK Android de l'appli Expo (app/), construit sur le runner GitHub (sans EAS ni compte Expo).
+#
+# À configurer dans GitHub (Settings > Secrets and variables > Actions) :
+#   - variable API_URL : adresse https de l'API, intégrée à l'APK (par ex. https://api.mondomaine.fr)
+#   - secrets de signature (recommandés, voir docs/ci.md) :
+#       ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#     Sans eux, l'APK est signé avec la clé de debug d'Expo : il s'installe, mais il faudra désinstaller
+#     l'appli le jour où on passe à la vraie clé.
+#
+# Sur main, l'APK est publié dans la release « android-latest », à une adresse fixe :
+#   https://github.com/<propriétaire>/<dépôt>/releases/download/android-latest/ma-cave.apk
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/android-apk.yml"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/android-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # publier la release android-latest
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Dépendances et vérification des types
+        run: |
+          npm ci
+          npm run typecheck
+
+      - name: Avertir si l'adresse de l'API manque
+        if: env.EXPO_PUBLIC_API_URL == ''
+        run: |
+          echo "::warning::Variable API_URL non définie : l'APK affichera « Adresse de l'API non configurée »."
+
+      - name: Générer le projet Android (prebuild)
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Clé de signature
+        id: signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Pas de clé de signature : APK signé avec la clé de debug."
+          fi
+
+      - name: Construire l'APK
+        working-directory: app/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ARGS=""
+          if [ "${{ steps.signature.outputs.release }}" = "true" ]; then
+            # Signature injectée par Gradle : on ne modifie pas le build.gradle généré par prebuild.
+            ARGS="-Pandroid.injected.signing.store.file=$RUNNER_TEMP/release.jks \
+                  -Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD \
+                  -Pandroid.injected.signing.key.alias=$KEY_ALIAS \
+                  -Pandroid.injected.signing.key.password=$KEY_PASSWORD"
+          fi
+          ./gradlew assembleRelease --no-daemon $ARGS
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/ma-cave.apk"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ma-cave-apk-${{ github.run_number }}
+          path: ma-cave.apk
+          retention-days: 14
+
+      - name: Publier la release android-latest
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create android-latest ma-cave.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Ma cave Android (build ${{ github.run_number }})" \
+            --notes "APK construit depuis ${GITHUB_SHA::7}. Serveur : ${EXPO_PUBLIC_API_URL:-non configuré}. Signature : ${{ steps.signature.outputs.release == 'true' && 'clé de release' || 'clé de debug' }}."
+          {
+            echo "### APK Android"
+            echo "Téléchargement : https://github.com/${GITHUB_REPOSITORY}/releases/download/android-latest/ma-cave.apk"
+          } >> "$GITHUB_STEP_SUMMARY"
