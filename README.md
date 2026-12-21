@@ -8,5 +8,6 @@ Je retrouve un vin par filtres (orange, nature, bio, Bordeaux…) ou en le décr
 - **Tests** : `node tests/run.mjs` (Playwright)
 - **Agent conversationnel** : serveur MCP en lecture seule dans [`mcp/`](mcp/README.md)
 - **Migration en cours** : API dans [`server/`](server/), appli mobile Expo dans [`app/`](app/), image Docker et APK
-  construits par GitHub Actions : voir [`docs/ci.md`](docs/ci.md)
+  construits par GitHub Actions, déploiement sur Scaleway : voir [`docs/ci.md`](docs/ci.md) et
+  [`docs/deploiement-scaleway.md`](docs/deploiement-scaleway.md)
 - **Développement** : en boucle agentique, voir [`CLAUDE.md`](CLAUDE.md) et [`BACKLOG.md`](BACKLOG.md)

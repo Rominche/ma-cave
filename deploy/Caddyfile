@@ -1,0 +1,12 @@
+# Certificat https obtenu et renouvelé automatiquement par Caddy (Let's Encrypt) pour API_DOMAIN.
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	reverse_proxy api:3000
+}

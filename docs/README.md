@@ -3,6 +3,7 @@
 | Document | Contenu |
 |---|---|
 | [Étude : React Native et serveur OVH](etude-react-native-ovh.md) | Transformation de l'artifact en app mobile, architecture avec PostgreSQL auto-hébergé, coûts, publicité (hébergement passé chez Scaleway) |
+| [Déployer l'API sur Scaleway](deploiement-scaleway.md) | Étapes dans la console Scaleway, DNS, secrets GitHub ; déploiement automatique après chaque image |
 | [Intégration continue](ci.md) | Développer sur le téléphone avec Expo Go, image serveur sur Scaleway, APK Android : configuration et installation |
 
 ## Graphes

@@ -27,6 +27,8 @@ Recherche par filtres et par description libre (« un rouge fruité assez léger
   Les dossiers natifs `app/android` et `app/ios` sont générés (`expo prebuild`) et jamais versionnés.
   CI : `.github/workflows/server-image.yml` (image vers le Container Registry Scaleway) et `android-apk.yml`
   (APK publié dans la release `android-latest`), configuration dans `docs/ci.md`.
+  `deploy/` : pile de production (API + Caddy) et cloud-init de l'Instance Scaleway ; le job `deploy` de
+  `server-image.yml` met l'Instance à jour après chaque image (`docs/deploiement-scaleway.md`).
   La boucle ne touche pas à ces dossiers tant que la migration est dans « À discuter ».
 - `docs/` : documentation et études (`docs/README.md`). Graphes faits avec Archify : on modifie le `.json` de
   `docs/graphes/`, puis on régénère le `.html` et le `.svg` (commandes dans `docs/README.md`).

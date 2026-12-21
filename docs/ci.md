@@ -68,21 +68,16 @@ avertissement.
 commit court (par exemple `6b6e66b`) et `latest`. `GET /health` renvoie le commit complet dans `version`, pour savoir
 ce qui tourne réellement.
 
-Pour l'utiliser sur une Instance Scaleway (prochaine étape, pas encore automatisée) :
-
-```bash
-docker login rg.fr-par.scw.cloud/ma-cave -u nologin --password-stdin   # coller une clé en lecture seule
-docker run -d --name ma-cave-api -p 3000:3000 --restart unless-stopped rg.fr-par.scw.cloud/ma-cave/ma-cave-api:latest
-```
-
-L'étude prévoit PostgreSQL auto-hébergé : c'est pourquoi une **Instance** avec Docker Compose (API, PostgreSQL, Caddy
-pour le HTTPS) est préférée aux *Serverless Containers*, qui ne peuvent pas héberger la base.
+Le déploiement sur une Instance Scaleway (Caddy pour le https, mise à jour automatique après chaque image, vérification
+de la version en ligne) est décrit dans [deploiement-scaleway.md](deploiement-scaleway.md).
 
 ## APK Android
 
 ### Adresse du serveur
 
-Variable GitHub `API_URL`, intégrée dans l'APK au moment du build :
+Intégrée dans l'APK au moment du build : `https://<API_DOMAIN>`, la variable du
+[déploiement Scaleway](deploiement-scaleway.md). Pour viser une autre adresse, définir la variable `API_URL`, qui
+l'emporte :
 
 ```bash
 gh variable set API_URL --body "https://api.mondomaine.fr"

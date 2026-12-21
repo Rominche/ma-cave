@@ -1,7 +1,8 @@
 # APK Android de l'appli Expo (app/), construit sur le runner GitHub (sans EAS ni compte Expo).
 #
 # À configurer dans GitHub (Settings > Secrets and variables > Actions) :
-#   - variable API_URL : adresse https de l'API, intégrée à l'APK (par ex. https://api.mondomaine.fr)
+#   - variable API_URL : adresse de l'API intégrée à l'APK. Facultative : à défaut, https://<API_DOMAIN>
+#     (la variable du déploiement Scaleway) est utilisée.
 #   - secrets de signature (recommandés, voir docs/ci.md) :
 #       ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 #     Sans eux, l'APK est signé avec la clé de debug d'Expo : il s'installe, mais il faudra désinstaller
@@ -34,7 +35,7 @@ jobs:
       run:
         working-directory: app
     env:
-      EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL || (vars.API_DOMAIN && format('https://{0}', vars.API_DOMAIN)) || '' }}
       ANDROID_VERSION_CODE: ${{ github.run_number }}
       EXPO_NO_TELEMETRY: 1
     steps:
@@ -61,7 +62,7 @@ jobs:
       - name: Avertir si l'adresse de l'API manque
         if: env.EXPO_PUBLIC_API_URL == ''
         run: |
-          echo "::warning::Variable API_URL non définie : l'APK affichera « Adresse de l'API non configurée »."
+          echo "::warning::Ni API_URL ni API_DOMAIN définies : l'APK affichera « Adresse de l'API non configurée »."
 
       - name: Générer le projet Android (prebuild)
         run: npx expo prebuild --platform android --no-install

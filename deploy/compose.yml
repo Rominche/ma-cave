@@ -1,0 +1,43 @@
+# Pile de production sur l'Instance Scaleway, dans /opt/ma-cave.
+# Copiée et lancée par le job « deploy » de .github/workflows/server-image.yml, qui écrit aussi /opt/ma-cave/.env :
+#   API_DOMAIN=api.mondomaine.fr
+#   API_IMAGE=rg.fr-par.scw.cloud/ma-cave/ma-cave-api
+#   API_TAG=<commit court>
+# PostgreSQL s'ajoutera ici quand l'API en aura besoin (volume local + sauvegarde, voir l'étude).
+name: ma-cave
+
+services:
+  api:
+    image: ${API_IMAGE:?API_IMAGE manquant}:${API_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    # Pas de port publié : seule Caddy joint l'API, par le réseau interne de Docker.
+    expose:
+      - "3000"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "80:80"     # défi Let's Encrypt et redirection vers https
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?API_DOMAIN manquant}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data     # certificats : à conserver, sinon Let's Encrypt limite les renouvellements
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy_data:
+  caddy_config:

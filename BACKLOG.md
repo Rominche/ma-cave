@@ -50,7 +50,8 @@ Une bonne tâche tient en une itération et a un critère « c'est fait quand…
 
 - [x] **Squelette de migration et CI** (2026-12-21) : API Fastify `server/` (route `/health`, Dockerfile), appli Expo
       `app/` qui affiche l'état du serveur, workflows GitHub : image vers le Container Registry Scaleway et APK
-      Android publié dans la release `android-latest`.
+      Android publié dans la release `android-latest`. Déploiement sur une Instance Scaleway (Caddy, https, mise à
+      jour automatique) : prêt, en attente de la création des ressources dans la console.
 
 - [x] **Estimation de la cave** (2026-12-08, v0.5) : encart replié en bas de la page, fourchette de valeur par Claude
       (sur demande, sans accès aux cotes), prix d'achat facultatif sur la fiche, vins qui ont pris ou perdu de la valeur.

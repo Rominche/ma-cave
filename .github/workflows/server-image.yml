@@ -4,14 +4,20 @@
 #   - secret   SCW_SECRET_KEY : clé secrète d'une clé d'API Scaleway ayant le droit d'écrire dans le registre
 #   - variable SCW_REGISTRY   : namespace du registre, par ex. rg.fr-par.scw.cloud/ma-cave
 # Tant que ces deux valeurs manquent, l'image est construite et testée mais pas poussée.
+#
+# Déploiement sur l'Instance (job « deploy », après un push de l'image sur main) :
+#   - secret   DEPLOY_SSH_KEY : clé privée SSH de l'utilisateur « deploy » (voir deploy/cloud-init.yaml)
+#   - variable DEPLOY_HOST    : adresse IP publique de l'Instance
+#   - variable API_DOMAIN     : nom de domaine de l'API, par ex. api.mondomaine.fr (enregistrement DNS A vers l'IP)
+# Tant que l'une manque, le déploiement est sauté. Procédure complète : docs/deploiement-scaleway.md
 name: Image serveur (Scaleway)
 
 on:
   push:
     branches: [main]
-    paths: ["server/**", ".github/workflows/server-image.yml"]
+    paths: ["server/**", "deploy/**", ".github/workflows/server-image.yml"]
   pull_request:
-    paths: ["server/**", ".github/workflows/server-image.yml"]
+    paths: ["server/**", "deploy/**", ".github/workflows/server-image.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +31,10 @@ jobs:
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      push: ${{ steps.cible.outputs.push }}
+      image: ${{ steps.cible.outputs.image }}
+      registry: ${{ steps.cible.outputs.registry }}
     env:
       SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
       SCW_REGISTRY: ${{ vars.SCW_REGISTRY }}
@@ -103,3 +113,77 @@ jobs:
             echo "${{ steps.meta.outputs.tags }}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: image
+    if: needs.image.outputs.push == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false # jamais deux déploiements en même temps, ni un déploiement interrompu
+    environment:
+      name: production
+      url: https://${{ vars.API_DOMAIN }}/health
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      API_DOMAIN: ${{ vars.API_DOMAIN }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      API_IMAGE: ${{ needs.image.outputs.image }}
+      REGISTRY: ${{ needs.image.outputs.registry }}
+    steps:
+      - name: Déploiement configuré ?
+        id: config
+        run: |
+          if [ -n "$DEPLOY_HOST" ] && [ -n "$API_DOMAIN" ] && [ -n "$DEPLOY_SSH_KEY" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Déploiement sauté : configurer DEPLOY_HOST, API_DOMAIN (variables) et DEPLOY_SSH_KEY (secret)."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.config.outputs.ok == 'true'
+
+      - name: Clé SSH
+        if: steps.config.outputs.ok == 'true'
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          # Empreinte de l'Instance enregistrée au premier contact (l'Instance est la nôtre, adresse fixe).
+          ssh-keyscan -T 15 -t ed25519 "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          printf 'Host prod\n  HostName %s\n  User deploy\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n' "$DEPLOY_HOST" > ~/.ssh/config
+
+      - name: Copier la pile sur l'Instance
+        if: steps.config.outputs.ok == 'true'
+        run: |
+          scp deploy/compose.yml deploy/Caddyfile prod:/opt/ma-cave/
+          printf 'API_DOMAIN=%s\nAPI_IMAGE=%s\nAPI_TAG=%s\n' "$API_DOMAIN" "$API_IMAGE" "${GITHUB_SHA::7}" \
+            | ssh prod 'umask 077 && cat > /opt/ma-cave/.env'
+
+      - name: Mettre à jour les conteneurs
+        if: steps.config.outputs.ok == 'true'
+        env:
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+        run: |
+          # La clé du registre ne sert que le temps du pull : déconnexion juste après, rien ne reste sur l'Instance.
+          printf '%s' "$SCW_SECRET_KEY" | ssh prod "docker login $REGISTRY -u nologin --password-stdin"
+          ssh prod "cd /opt/ma-cave && docker compose pull; s=\$?; docker logout $REGISTRY; [ \$s -eq 0 ] && docker compose up -d --remove-orphans && docker image prune -f"
+
+      - name: Vérifier la version en ligne
+        if: steps.config.outputs.ok == 'true'
+        run: |
+          # Jusqu'à 3 minutes : au premier déploiement, Caddy doit obtenir le certificat.
+          for i in $(seq 1 36); do
+            body=$(curl -fsS --max-time 5 "https://$API_DOMAIN/health" || true)
+            if printf '%s' "$body" | grep -q "\"version\":\"$GITHUB_SHA\""; then
+              echo "En ligne : $body"
+              echo "### Déployé : https://$API_DOMAIN/health (version ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::https://$API_DOMAIN/health ne renvoie pas la version $GITHUB_SHA. Dernière réponse : ${body:-aucune}"
+          ssh prod "cd /opt/ma-cave && docker compose ps && docker compose logs --tail 50"
+          exit 1
